@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>3D Certification &amp; Training Studio | Antigravity</title>
+  <meta name="description" content="Walkable 3D Certification & Training Studio with live terminals, hands-on labs, exams, and study guides across all training projects.">
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Three.js (Local Primary with CDN Fallback) -->
+  <script src="libs/three.min.js"></script>
+  <script>
+    if (typeof THREE === 'undefined') {
+      document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"><\/script>');
+    }
+  </script>
+
+  <!-- High-Gloss Lacquer Baseline -->
+  <link rel="stylesheet" href="libs/high-gloss-lacquer.css">
+  <script src="libs/high-gloss-lacquer.js" defer></script>
+
+  <!-- Curated Certification & Training Datasets -->
+  <script src="data/rhcsa_quests.js" defer></script>
+  <script src="data/pbqData.js" defer></script>
+  <script src="data/portsData.js" defer></script>
+  <script src="data/acronymsData.js" defer></script>
+  <script src="data/flashcardsData.js" defer></script>
+  <script src="data/aws_questions.js" defer></script>
+  <script src="data/aws_flashcards.js" defer></script>
+  <script src="data/commands.js" defer></script>
+
+  <!-- 3D Certification Studio Modules -->
+  <script src="cert_studio_catalog.js" defer></script>
+  <script src="cert_studio_scene.js" defer></script>
+  <script src="cert_studio_engine.js" defer></script>
+  <script src="cert_studio_labs.js" defer></script>
+
+  <style>
+    :root {
+      --bg-obsidian: #050811;
+      --panel-surface: rgba(10, 14, 24, 0.92);
+      --panel-elevated: rgba(16, 22, 36, 0.96);
+      --brass-gold: #d4af37;
+      --brass-border: rgba(212, 175, 55, 0.35);
+      --border-subtle: rgba(255, 255, 255, 0.08);
+      --text-ivory: #f8fafc;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      padding: 0;
+      background-color: var(--bg-obsidian);
+      color: var(--text-ivory);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      overflow: hidden;
+      user-select: none;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    #studio-canvas-container {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      z-index: 1;
+    }
+
+    .matte-panel {
+      background: var(--panel-surface);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid var(--border-subtle);
+      box-shadow: 0 4px 28px rgba(0, 0, 0, 0.65);
+    }
+
+    .matte-card {
+      background: var(--panel-elevated);
+      border: 1px solid var(--border-subtle);
+      transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .matte-card:hover {
+      border-color: var(--brass-border);
+      box-shadow: 0 0 18px rgba(212, 175, 55, 0.18);
+    }
+
+    ::-webkit-scrollbar { width: 5px; height: 5px; }
+    ::-webkit-scrollbar-track { background: rgba(6, 8, 14, 0.6); }
+    ::-webkit-scrollbar-thumb { background: rgba(212, 175, 55, 0.35); border-radius: 4px; }
+    ::-webkit-scrollbar-thumb:hover { background: rgba(212, 175, 55, 0.65); }
+  </style>
+</head>
+<body class="relative w-screen h-screen overflow-hidden">
+
+  <!-- 1. Fullscreen Three.js Canvas -->
+  <div id="studio-canvas-container"></div>
+
+  <!-- 2. Top Command Bar -->
+  <header id="top-command-bar" class="fixed top-0 left-0 right-0 h-14 matte-panel border-b border-slate-800/80 z-40 px-4 flex items-center justify-between gap-2">
+    <!-- Left: Brand & Telemetry -->
+    <div class="flex items-center space-x-3 shrink-0">
+      <div class="w-8 h-8 rounded bg-slate-900 border border-amber-500/40 flex items-center justify-center">
+        <svg class="w-4 h-4 text-amber-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <polyline points="4 17 10 11 4 5"></polyline>
+          <line x1="12" y1="19" x2="20" y2="19"></line>
+        </svg>
+      </div>
+      <div>
+        <div class="flex items-center space-x-2">
+          <span class="text-xs font-mono font-bold tracking-wider text-amber-400">ANTIGRAVITY</span>
+          <span class="text-slate-600 text-xs">/</span>
+          <span class="text-xs font-semibold text-slate-100">3D Cert &amp; Training Studio</span>
+        </div>
+        <div class="text-[10px] font-mono text-slate-400 flex items-center space-x-2">
+          <span>7 Training Wings</span><span>·</span><span id="xp-telemetry-badge" class="text-emerald-400">0 XP · 0 LABS</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Center: Wing Director Cam Switcher -->
+    <div class="hidden xl:flex items-center space-x-1 bg-slate-950/80 border border-slate-800 rounded p-1">
+      <button onclick="window.studioEngine?.panPrevRoom()" class="px-2 py-1 text-xs font-mono text-slate-400 hover:text-white hover:bg-slate-900 rounded" title="Previous Wing ([)">Prev</button>
+      <button data-cam-pill="rotunda" onclick="window.studioEngine?.transitionToDirectorCam('rotunda')" class="px-2 py-1 text-[11px] font-mono rounded border border-transparent text-amber-300 bg-amber-500/20">Rotunda [0]</button>
+      <button data-cam-pill="rhcsa" onclick="window.studioEngine?.transitionToDirectorCam('rhcsa')" class="px-2 py-1 text-[11px] font-mono rounded border border-transparent text-slate-300 hover:text-white hover:bg-slate-900">RHCSA [1]</button>
+      <button data-cam-pill="security_plus" onclick="window.studioEngine?.transitionToDirectorCam('security_plus')" class="px-2 py-1 text-[11px] font-mono rounded border border-transparent text-slate-300 hover:text-white hover:bg-slate-900">Sec+ [2]</button>
+      <button data-cam-pill="aws_cloud" onclick="window.studioEngine?.transitionToDirectorCam('aws_cloud')" class="px-2 py-1 text-[11px] font-mono rounded border border-transparent text-slate-300 hover:text-white hover:bg-slate-900">AWS [3]</button>
+      <button data-cam-pill="containers" onclick="window.studioEngine?.transitionToDirectorCam('containers')" class="px-2 py-1 text-[11px] font-mono rounded border border-transparent text-slate-300 hover:text-white hover:bg-slate-900">OC/Docker [4]</button>
+      <button data-cam-pill="scripting" onclick="window.studioEngine?.transitionToDirectorCam('scripting')" class="px-2 py-1 text-[11px] font-mono rounded border border-transparent text-slate-300 hover:text-white hover:bg-slate-900">Scripting [5]</button>
+      <button data-cam-pill="cyber_ops" onclick="window.studioEngine?.transitionToDirectorCam('cyber_ops')" class="px-2 py-1 text-[11px] font-mono rounded border border-transparent text-slate-300 hover:text-white hover:bg-slate-900">SOC [6]</button>
+      <button data-cam-pill="training_hq" onclick="window.studioEngine?.transitionToDirectorCam('training_hq')" class="px-2 py-1 text-[11px] font-mono rounded border border-transparent text-slate-300 hover:text-white hover:bg-slate-900">HQ/AI [7]</button>
+      <button data-cam-pill="drone" onclick="window.studioEngine?.transitionToDirectorCam('drone')" class="px-2 py-1 text-[11px] font-mono rounded border border-transparent text-slate-300 hover:text-white hover:bg-slate-900">Drone [9]</button>
+      <button onclick="window.studioEngine?.panNextRoom()" class="px-2 py-1 text-xs font-mono text-slate-400 hover:text-white hover:bg-slate-900 rounded" title="Next Wing (])">Next</button>
+    </div>
+
+    <!-- Right: Live Terminal, Archive, Pan, Tour, Status -->
+    <div class="flex items-center space-x-2 shrink-0">
+      <button onclick="window.certLabs?.openTerminal('rhel')" class="px-2.5 py-1 text-xs font-mono font-bold rounded border border-emerald-500/50 bg-emerald-950/50 text-emerald-300 hover:bg-emerald-500 hover:text-black transition-colors" title="Launch Multi-OS Certification Terminal">
+        &gt;_ Terminal
+      </button>
+      <button onclick="window.certLabs?.toggleArchive()" class="px-2.5 py-1 text-xs font-mono font-semibold rounded border border-amber-500/40 bg-amber-500/15 text-amber-300 hover:bg-amber-500 hover:text-black transition-colors" title="Open Grand Training Archive (Hotkey: L)">
+        Archive [L]
+      </button>
+      <button id="pan-status-pill" onclick="window.studioEngine?.toggleAutoPan()" class="hidden md:flex px-2.5 py-1 text-xs font-mono rounded border border-amber-500/40 bg-amber-950/40 text-amber-300 items-center hover:bg-amber-900/50" title="Toggle Auto-Pan (P)">
+        <span class="w-2 h-2 rounded-full bg-amber-400 mr-2"></span>Pan: Active [P]
+      </button>
+      <button id="tour-btn" onclick="window.studioEngine?.toggleGrandTour()" class="hidden md:flex px-2.5 py-1 text-xs font-mono rounded border border-cyan-500/40 bg-cyan-950/30 text-cyan-300 hover:bg-cyan-900/50 items-center" title="Start Grand Tour (T)">
+        <span>Tour [T]</span>
+      </button>
+      <div id="daemon-status-pill" class="hidden sm:flex px-2.5 py-1 text-xs font-mono rounded border border-emerald-500/40 bg-emerald-950/40 text-emerald-300 items-center">
+        <span class="w-2 h-2 rounded-full bg-emerald-400 mr-1.5"></span>:8890
+      </div>
+      <button onclick="window.studioEngine?.toggleViewMode()" class="px-2.5 py-1 text-xs font-mono rounded bg-slate-900 border border-slate-700 hover:border-cyan-400 text-slate-300 hover:text-white" title="Toggle 1st/3rd Person Walk (V)">
+        View (V)
+      </button>
+    </div>
+  </header>
+
+  <!-- 3. Left Expandable Wing & Quick-Tool Rail -->
+  <aside id="left-nav-bar" class="fixed left-4 top-20 bottom-20 w-12 hover:w-60 transition-all duration-300 matte-panel rounded-xl z-30 p-2 flex flex-col justify-between overflow-hidden group">
+    <div class="space-y-1">
+      <div class="px-2 py-1 text-[10px] font-mono text-slate-500 uppercase tracking-widest whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity">
+        Certification Wings [0-7]
+      </div>
+      <button onclick="window.studioEngine?.transitionToDirectorCam('rotunda')" class="w-full flex items-center space-x-3 p-2 rounded hover:bg-slate-800/80 text-slate-300 hover:text-white">
+        <span class="text-xs font-mono font-bold w-4 text-center text-amber-400">0</span>
+        <span class="text-xs font-medium whitespace-nowrap opacity-0 group-hover:opacity-100">Rotunda Command Hub</span>
+      </button>
+      <button onclick="window.studioEngine?.transitionToDirectorCam('rhcsa')" class="w-full flex items-center space-x-3 p-2 rounded hover:bg-slate-800/80 text-slate-300 hover:text-white">
+        <span class="text-xs font-mono font-bold w-4 text-center text-red-400">1</span>
+        <span class="text-xs font-medium whitespace-nowrap opacity-0 group-hover:opacity-100">RHCSA EX200 (RHEL 9/10)</span>
+      </button>
+      <button onclick="window.studioEngine?.transitionToDirectorCam('security_plus')" class="w-full flex items-center space-x-3 p-2 rounded hover:bg-slate-800/80 text-slate-300 hover:text-white">
+        <span class="text-xs font-mono font-bold w-4 text-center text-amber-300">2</span>
+        <span class="text-xs font-medium whitespace-nowrap opacity-0 group-hover:opacity-100">CompTIA Security+ SY0-701</span>
+      </button>
+      <button onclick="window.studioEngine?.transitionToDirectorCam('aws_cloud')" class="w-full flex items-center space-x-3 p-2 rounded hover:bg-slate-800/80 text-slate-300 hover:text-white">
+        <span class="text-xs font-mono font-bold w-4 text-center text-orange-400">3</span>
+        <span class="text-xs font-medium whitespace-nowrap opacity-0 group-hover:opacity-100">AWS Cloud &amp; Architecture</span>
+      </button>
+      <button onclick="window.studioEngine?.transitionToDirectorCam('containers')" class="w-full flex items-center space-x-3 p-2 rounded hover:bg-slate-800/80 text-slate-300 hover:text-white">
+        <span class="text-xs font-mono font-bold w-4 text-center text-sky-400">4</span>
+        <span class="text-xs font-medium whitespace-nowrap opacity-0 group-hover:opacity-100">OpenShift EX280 &amp; Docker</span>
+      </button>
+      <button onclick="window.studioEngine?.transitionToDirectorCam('scripting')" class="w-full flex items-center space-x-3 p-2 rounded hover:bg-slate-800/80 text-slate-300 hover:text-white">
+        <span class="text-xs font-mono font-bold w-4 text-center text-emerald-400">5</span>
+        <span class="text-xs font-medium whitespace-nowrap opacity-0 group-hover:opacity-100">Bash / PowerShell 7 Lab</span>
+      </button>
+      <button onclick="window.studioEngine?.transitionToDirectorCam('cyber_ops')" class="w-full flex items-center space-x-3 p-2 rounded hover:bg-slate-800/80 text-slate-300 hover:text-white">
+        <span class="text-xs font-mono font-bold w-4 text-center text-rose-400">6</span>
+        <span class="text-xs font-medium whitespace-nowrap opacity-0 group-hover:opacity-100">Cyber Defense &amp; SOC Ops</span>
+      </button>
+      <button onclick="window.studioEngine?.transitionToDirectorCam('training_hq')" class="w-full flex items-center space-x-3 p-2 rounded hover:bg-slate-800/80 text-slate-300 hover:text-white">
+        <span class="text-xs font-mono font-bold w-4 text-center text-purple-400">7</span>
+        <span class="text-xs font-medium whitespace-nowrap opacity-0 group-hover:opacity-100">Cert HQ, Azure &amp; AI Lab</span>
+      </button>
+      <button onclick="window.studioEngine?.transitionToDirectorCam('drone')" class="w-full flex items-center space-x-3 p-2 rounded hover:bg-slate-800/80 text-slate-300 hover:text-white">
+        <span class="text-xs font-mono font-bold w-4 text-center text-cyan-400">9</span>
+        <span class="text-xs font-medium whitespace-nowrap opacity-0 group-hover:opacity-100">Overhead Blueprint</span>
+      </button>
+    </div>
+
+    <div class="space-y-1.5 pt-2 border-t border-slate-800">
+      <button onclick="window.certLabs?.openExam('secplus')" class="w-full flex items-center space-x-3 p-2 rounded bg-slate-900 border border-slate-700 hover:border-cyan-400 text-cyan-300">
+        <span class="text-xs font-mono font-bold w-4 text-center">EX</span>
+        <span class="text-xs font-mono font-bold whitespace-nowrap opacity-0 group-hover:opacity-100">Exam Simulator</span>
+      </button>
+      <button onclick="window.certLabs?.openCommandVault()" class="w-full flex items-center space-x-3 p-2 rounded bg-slate-900 border border-slate-700 hover:border-emerald-400 text-emerald-300">
+        <span class="text-xs font-mono font-bold w-4 text-center">CL</span>
+        <span class="text-xs font-mono font-bold whitespace-nowrap opacity-0 group-hover:opacity-100">Command Vault</span>
+      </button>
+      <button onclick="window.studioEngine?.openFolder('')" class="w-full flex items-center space-x-3 p-2 rounded bg-slate-900 border border-slate-700 hover:border-amber-400 text-amber-300">
+        <span class="text-xs font-mono font-bold w-4 text-center">FD</span>
+        <span class="text-xs font-mono font-bold whitespace-nowrap opacity-0 group-hover:opacity-100">Projects Folder</span>
+      </button>
+    </div>
+  </aside>
+
+  <!-- 4. Right Dockable High-Gloss Inspector Panel -->
+  <aside id="pod-inspector" class="fixed right-5 top-20 w-96 matte-panel rounded-2xl z-30 p-5 transform translate-x-full opacity-0 transition-all duration-300 flex flex-col max-h-[calc(100vh-120px)] shadow-2xl">
+    <div class="flex items-start justify-between pb-3 border-b border-slate-800">
+      <div>
+        <div class="flex items-center space-x-2">
+          <span id="inspector-badge" class="px-2 py-0.5 text-[10px] font-mono font-bold uppercase rounded border bg-slate-900 text-amber-300 border-amber-500/40">WING</span>
+          <span id="inspector-category" class="text-xs font-mono text-slate-400">Training Track</span>
+        </div>
+        <h2 id="inspector-title" class="text-base font-bold text-slate-100 mt-1">Certification Wing</h2>
+      </div>
+      <button onclick="window.studioEngine?.closeInspector()" class="text-slate-400 hover:text-white p-1 rounded hover:bg-slate-800">
+        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line>
+        </svg>
+      </button>
+    </div>
+
+    <pre id="inspector-desc" class="text-xs font-mono text-slate-300 py-2.5 whitespace-pre-wrap leading-relaxed border-b border-slate-800/80 bg-slate-950/40 rounded p-2.5 my-3"></pre>
+
+    <div class="flex-1 overflow-y-auto space-y-2 pr-1">
+      <div class="flex items-center justify-between text-[11px] font-mono text-slate-400 pb-1">
+        <span>TERMINALS, LABS &amp; MODULES</span>
+        <span class="text-[10px] text-cyan-400">1-CLICK LAUNCH</span>
+      </div>
+      <div id="inspector-actions-list" class="space-y-2"></div>
+    </div>
+
+    <div class="pt-3 mt-2 border-t border-slate-800 flex items-center space-x-2">
+      <button id="inspector-open-folder-btn" class="flex-1 py-2 px-3 text-xs font-mono font-semibold rounded bg-slate-900 border border-slate-700 hover:border-cyan-400 text-slate-300 hover:text-white">
+        Open Project Folder
+      </button>
+      <button onclick="window.certLabs?.openArchive()" class="py-2 px-3 text-xs font-mono font-semibold rounded bg-amber-500/20 border border-amber-500/40 text-amber-300 hover:bg-amber-500 hover:text-black">
+        All Labs
+      </button>
+    </div>
+  </aside>
+
+  <!-- 5. Floating Bottom Controls HUD -->
+  <footer id="bottom-hud" class="fixed bottom-4 left-1/2 -translate-x-1/2 matte-panel rounded-xl px-5 py-2.5 z-30 hidden md:flex items-center space-x-5 border border-slate-800/80 shadow-2xl">
+    <div class="flex items-center space-x-1.5 text-xs font-mono text-slate-300">
+      <kbd class="px-1.5 py-0.5 rounded bg-slate-900 border border-slate-700 text-amber-400 font-bold">W</kbd>
+      <kbd class="px-1.5 py-0.5 rounded bg-slate-900 border border-slate-700 text-amber-400 font-bold">A</kbd>
+      <kbd class="px-1.5 py-0.5 rounded bg-slate-900 border border-slate-700 text-amber-400 font-bold">S</kbd>
+      <kbd class="px-1.5 py-0.5 rounded bg-slate-900 border border-slate-700 text-amber-400 font-bold">D</kbd>
+      <span class="text-slate-400">Walk</span>
+    </div>
+    <div class="w-px h-4 bg-slate-800"></div>
+    <div class="flex items-center space-x-1.5 text-xs font-mono text-slate-300">
+      <kbd class="px-1.5 py-0.5 rounded bg-slate-900 border border-slate-700 text-purple-400 font-bold">0-9</kbd>
+      <span class="text-slate-400">Wings</span>
+    </div>
+    <div class="w-px h-4 bg-slate-800"></div>
+    <div class="flex items-center space-x-1.5 text-xs font-mono text-slate-300">
+      <kbd class="px-1.5 py-0.5 rounded bg-slate-900 border border-slate-700 text-emerald-400 font-bold">L</kbd>
+      <span class="text-slate-400">Archive</span>
+    </div>
+    <div class="w-px h-4 bg-slate-800"></div>
+    <div class="flex items-center space-x-1.5 text-xs font-mono text-slate-300">
+      <kbd class="px-1.5 py-0.5 rounded bg-slate-900 border border-slate-700 text-amber-400 font-bold">P</kbd>
+      <span class="text-slate-400">Pan</span>
+    </div>
+    <div class="w-px h-4 bg-slate-800"></div>
+    <div class="flex items-center space-x-1.5 text-xs font-mono text-slate-300">
+      <kbd class="px-1.5 py-0.5 rounded bg-slate-900 border border-slate-700 text-cyan-400 font-bold">T</kbd>
+      <span class="text-slate-400">Tour</span>
+    </div>
+    <div class="w-px h-4 bg-slate-800"></div>
+    <div class="flex items-center space-x-2 text-xs font-mono text-slate-300">
+      <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+      <span class="text-slate-400">Click any screen or podium to launch lab</span>
+    </div>
+  </footer>
+
+  <!-- 6. Interactive Lab / Terminal / Exam Workbench Modal -->
+  <div id="workbench-modal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-4">
+    <div class="w-full max-w-6xl h-[86vh] matte-panel rounded-2xl border border-amber-500/35 flex flex-col overflow-hidden shadow-2xl">
+      <div class="px-5 py-3.5 border-b border-slate-800 flex items-center justify-between bg-slate-950/70">
+        <div>
+          <h2 id="wb-title" class="text-sm font-bold text-white font-mono">Workbench</h2>
+          <p id="wb-subtitle" class="text-[11px] font-mono text-slate-400">Interactive Training Environment</p>
+        </div>
+        <button onclick="window.certLabs?.closeWorkbench()" class="px-3 py-1 rounded-lg bg-slate-900 border border-slate-700 text-xs font-mono text-slate-300 hover:text-white hover:border-rose-400">
+          Close [Esc]
+        </button>
+      </div>
+      <div id="wb-body" class="flex-1 p-4 overflow-hidden flex flex-col min-h-0"></div>
+    </div>
+  </div>
+
+  <!-- 7. Grand Certification Archive Modal (Hotkey: L) -->
+  <div id="archive-modal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-4">
+    <div class="w-full max-w-6xl h-[84vh] matte-panel rounded-2xl border border-amber-500/35 flex flex-col overflow-hidden shadow-2xl">
+      <div class="px-5 py-4 border-b border-slate-800 flex flex-wrap items-center justify-between gap-3 bg-slate-950/70">
+        <div>
+          <h2 class="text-base font-bold text-amber-300 font-mono">GRAND CERTIFICATION &amp; LAB ARCHIVE</h2>
+          <p id="archive-count-label" class="text-[11px] font-mono text-slate-400">7 Wings · L to toggle · / to search · Esc to close</p>
+        </div>
+        <div class="flex items-center gap-2 flex-1 max-w-md">
+          <input id="archive-search" type="text" oninput="window.certLabs?.renderArchiveGrid(this.value)"
+            placeholder="Search RHCSA, Security+, AWS, OpenShift, Docker, Bash, SOC..."
+            class="w-full px-3 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-xs font-mono text-white focus:outline-none focus:border-amber-400">
+          <button onclick="window.certLabs?.closeArchive()" class="px-3 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-xs font-mono text-slate-300 hover:text-white">Esc</button>
+        </div>
+      </div>
+      <div id="archive-grid" class="flex-1 overflow-y-auto p-5 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5"></div>
+    </div>
+  </div>
+
+  <!-- 8. Toast Notification -->
+  <div id="toast-notification" class="fixed top-20 left-1/2 -translate-x-1/2 px-4 py-2 rounded-lg matte-panel border border-amber-500/40 text-amber-300 font-mono text-xs z-50 transition-all duration-300 opacity-0 pointer-events-none translate-y-4 shadow-2xl flex items-center space-x-2">
+    <span class="w-2 h-2 rounded-full bg-amber-400"></span>
+    <span id="toast-message">Ready</span>
+  </div>
+
+  <!-- 9. Bootstrap -->
+  <script>
+    window.addEventListener('DOMContentLoaded', () => {
+      const container = document.getElementById('studio-canvas-container');
+      if (typeof THREE !== 'undefined' && window.CertStudioScene && window.CertStudioEngine && window.CertStudioLabs) {
+        window.certLabs = new window.CertStudioLabs();
+        window.studioScene = new window.CertStudioScene(container);
+        window.studioEngine = new window.CertStudioEngine(window.studioScene);
+        console.log('[Antigravity] 3D Certification & Training Studio initialized.');
+      } else {
+        console.error('[Antigravity] Missing Three.js or Studio modules.');
+      }
+    });
+  </script>
+</body>
+</html>
